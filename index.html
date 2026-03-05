@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ключевое слово (мини-кроссворд)</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin: 0;
+      background: #fafafa;
+      color: #222;
+    }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0 0 20px;
+      line-height: 1.3;
+    }
+
+    /* ====== КРОССВОРД ====== */
+    .list { display: grid; gap: 12px; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 220px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #e5e5e5;
+      background: white;
+    }
+
+    .q { font-size: 15px; line-height: 1.35; }
+    .hint { color: #777; font-size: 12px; }
+
+    input[type="text"]{
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #cfcfcf;
+      font-size: 16px;
+      outline: none;
+    }
+    input:focus { border-color: #7b61ff; }
+    input[disabled] { background: #f3f3f3; color: #777; }
+
+    .result{
+      min-height: 24px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge{
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #ddd;
+      background: #f6f6f6;
+    }
+
+    .answer { font-weight: 600; }
+
+    .key{
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid #7b61ff;
+      background: rgba(123, 97, 255, 0.15);
+      color: #3b2dd8;
+    }
+
+    .ok { color: #148f3c; }
+    .err { color: #b00020; }
+
+    .footer{
+      margin-top: 24px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px dashed #ddd;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+    }
+
+    .kw{
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .kw .missing { color: #bbb; }
+
+    button{
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      background: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.97); }
+    button:hover { border-color: #bbb; }
+
+    /* ====== МОДАЛКА ПАРОЛЯ ====== */
+    .overlay{
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(6px);
+      z-index: 9999;
+    }
+
+    .modal{
+      width: min(520px, 100%);
+      background: white;
+      border-radius: 16px;
+      border: 1px solid #e6e6e6;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.18);
+      overflow: hidden;
+    }
+
+    .modal__top{
+      padding: 16px 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal__title{
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .modal__desc{
+      margin: 0;
+      color: #666;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .modal__img{
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #f2f2f2;
+      border-top: 1px solid #eee;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #888;
+      font-size: 13px;
+    }
+
+    .modal__img img{
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: white;
+    }
+
+    .modal__bottom{
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .pass-row{
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 140px;
+      align-items: center;
+    }
+
+    .modal .msg{
+      min-height: 18px;
+      font-size: 13px;
+      color: #777;
+    }
+
+    .modal .msg.err{ color: #b00020; }
+    .modal .msg.ok{ color: #148f3c; }
+
+    .hidden{ display: none !important; }
+
+    /* ====== RESPONSIVE ====== */
+    @media (max-width: 900px){
+      .row{
+        grid-template-columns: 1fr 180px;
+        grid-template-rows: auto auto;
+      }
+      .result{ grid-column: span 2; }
+    }
+
+    @media (max-width: 600px){
+      h1{ font-size: 20px; }
+
+      .row{
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 14px;
+      }
+
+      input[type="text"]{
+        font-size: 16px;
+        padding: 14px;
+      }
+
+      .footer{
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .kw{ font-size: 20px; letter-spacing: 3px; }
+
+      button{ width: 100%; padding: 12px; }
+
+      .pass-row{
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 360px){
+      .wrap{ padding: 16px 12px 30px; }
+      .kw{ font-size: 18px; letter-spacing: 2px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ОВЕРЛЕЙ С ПАРОЛЕМ -->
+  <div class="overlay" id="gate">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+      <div class="modal__top">
+        <h2 class="modal__title" id="gateTitle">Вход по паролю 🔒</h2>
+        <p class="modal__desc">Пущу только маму. Нужен пароль.</p>
+      </div>
+
+      <!-- КАРТИНКА: положи рядом файл elephant.png и укажи его ниже -->
+      <div class="modal__img">
+        <img id="gateImg" src="./images/elephant.png" alt="Слоник-охранник" onerror="this.remove(); this.parentNode.textContent='(картинка не найдена: положи elephant.png рядом с html)';" />
+      </div>
+
+      <div class="modal__bottom">
+        <div class="pass-row">
+          <input id="passwordInput" type="text" inputmode="text" autocomplete="off" placeholder="Пароль…" />
+          <button id="enterBtn" type="button">Войти</button>
+        </div>
+        <div class="msg" id="gateMsg"></div>
+        <div class="hint">Подсказка: вопрос Меглина</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ОСНОВНОЙ КОНТЕНТ (СКРЫТ ДО ПАРОЛЯ) -->
+  <div class="wrap hidden" id="app">
+    <h1>Мини-кроссворд: собери ключевое слово</h1>
+
+    <div class="list" id="list"></div>
+
+    <div class="footer">
+      <div>
+        <div class="hint">Ключевое слово (собирается по выделенным буквам):</div>
+        <div class="kw" id="keyword"></div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button id="resetBtn" type="button">Сброс</button>
+        <span class="badge" id="progress"></span>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // =========================
+  // НАСТРОЙКИ
+  // =========================
+  const PASSWORD = "шлын"; // <- поменяй пароль здесь
+  const REMEMBER_SESSION = true; // true = не спрашивать пароль до перезагрузки/закрытия вкладки
+
+  // ВОПРОСЫ
+  const TASKS = [
+    { q: "Яндекс взгляд...", answer: "опрос", keyIndex: 1, note: "5 букв" },
+    { q: "Если ты так решила, то это что?", answer: "мое решение", keyIndex: 4, note: "два слова" },
+    { q: "Я вот Гися Пеков, а ты?", answer: "дася лезнина", keyIndex: 9, note: "моя!" },
+    { q: "Когда уже офонарели и сдурели, то что остается?", answer: "охренели", keyIndex: 1, note: "не осатанели!" },
+    { q: "Хорошо! А если уже представляем и понимаем, то что дальше?", answer: "осознаем", keyIndex: 0, note: "ну." },
+    { q: "Полина смотрит на уроках мультик про какой парк?", answer: "южный", keyIndex: 1, note: "делаем красную кнопку серой, ставим лайки, жмем колокол" },
+    { q: "Джырын! Пырыл! Эда! А дальше?", answer: "лейла", keyIndex: 4, note: "чтоб он знал каково это переходить дорогу СЕРКАНУ БОЛАТУ" },
+    { q: "Ты готовила это сразу после шоколадницы", answer: "нямдя", keyIndex: 1, note: "ну тут все просто" },
+  ];
+
+  // =========================
+  // УТИЛИТЫ
+  // =========================
+  const normalize = (s) =>
+    String(s ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .replace(/ё/g, "е");
+
+  function escapeHtml(str) {
+    return str
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function renderAnswerWithKey(answer, keyIndex) {
+    const a = answer;
+    const i = Math.max(0, Math.min(keyIndex, a.length - 1));
+    return (
+      escapeHtml(a.slice(0, i)) +
+      `<span class="key">${escapeHtml(a[i])}</span>` +
+      escapeHtml(a.slice(i + 1))
+    );
+  }
+
+  // =========================
+  // GATE (ПАРОЛЬ)
+  // =========================
+  const gateEl = document.getElementById("gate");
+  const appEl = document.getElementById("app");
+  const passInput = document.getElementById("passwordInput");
+  const enterBtn = document.getElementById("enterBtn");
+  const gateMsg = document.getElementById("gateMsg");
+
+  const SESSION_KEY = "crossword_gate_ok";
+
+  function openApp() {
+    gateEl.classList.add("hidden");
+    appEl.classList.remove("hidden");
+  }
+
+  function setGateMessage(type, text) {
+    gateMsg.className = "msg" + (type ? (" " + type) : "");
+    gateMsg.textContent = text || "";
+  }
+
+  function checkPassword() {
+    const user = normalize(passInput.value);
+    const correct = normalize(PASSWORD);
+
+    if (!user) {
+      setGateMessage("err", "Введи пароль 🙂");
+      return;
+    }
+
+    if (user === correct) {
+      setGateMessage("ok", "Ок, проходи ✅");
+      if (REMEMBER_SESSION) sessionStorage.setItem(SESSION_KEY, "1");
+      // небольшая задержка, чтобы сообщение успело моргнуть
+      setTimeout(openApp, 120);
+    } else {
+      setGateMessage("err", "Неверный пароль ❌");
+      passInput.select();
+    }
+  }
+
+  enterBtn.addEventListener("click", checkPassword);
+  passInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") checkPassword();
+  });
+
+  // автопроверка: если уже входили в этой вкладке
+  if (REMEMBER_SESSION && sessionStorage.getItem(SESSION_KEY) === "1") {
+    openApp();
+  } else {
+    // фокус на поле пароля
+    setTimeout(() => passInput.focus(), 50);
+  }
+
+  // =========================
+  // КРОССВОРД
+  // =========================
+  const state = {
+    solved: new Array(TASKS.length).fill(false),
+    keyLetters: new Array(TASKS.length).fill(null),
+  };
+
+  const listEl = document.getElementById("list");
+  const keywordEl = document.getElementById("keyword");
+  const progressEl = document.getElementById("progress");
+  const resetBtn = document.getElementById("resetBtn");
+
+  function updateKeywordUI() {
+    const letters = state.keyLetters.map((ch) => ch ?? "·");
+    const hasMissing = letters.includes("·");
+    keywordEl.innerHTML = letters
+      .map((ch) => ch === "·" ? `<span class="missing">·</span>` : escapeHtml(ch))
+      .join("");
+
+    const solvedCount = state.solved.filter(Boolean).length;
+    progressEl.textContent = `${solvedCount}/${TASKS.length} решено`;
+
+    if (!hasMissing && solvedCount === TASKS.length) {
+      progressEl.classList.add("ok");
+    } else {
+      progressEl.classList.remove("ok");
+    }
+  }
+
+  function makeRow(task, idx) {
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const q = document.createElement("div");
+    q.className = "q";
+    q.innerHTML = `<div><strong>${idx + 1}.</strong> ${escapeHtml(task.q)}</div>` +
+                  (task.note ? `<div class="hint">${escapeHtml(task.note)}</div>` : "");
+
+    const inputWrap = document.createElement("div");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "Ответ…";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+
+    const msg = document.createElement("div");
+    msg.className = "hint";
+    msg.style.marginTop = "6px";
+
+    inputWrap.appendChild(input);
+    inputWrap.appendChild(msg);
+
+    const result = document.createElement("div");
+    result.className = "result";
+
+    const check = () => {
+      if (state.solved[idx]) return;
+
+      const user = normalize(input.value);
+      const correct = normalize(task.answer);
+
+      if (!user) {
+        msg.textContent = "";
+        result.innerHTML = "";
+        return;
+      }
+
+      if (user === correct) {
+        state.solved[idx] = true;
+
+        const keyIdx = Math.max(0, Math.min(task.keyIndex, correct.length - 1));
+        const keyChar = correct[keyIdx];
+        state.keyLetters[idx] = keyChar;
+
+        input.disabled = true;
+        msg.innerHTML = `<span class="ok">✓ верно</span>`;
+        result.innerHTML =
+          `<span class="badge">ответ</span> ` +
+          `<span class="answer">${renderAnswerWithKey(correct, keyIdx)}</span>`;
+
+        updateKeywordUI();
+      } else {
+        msg.innerHTML = `<span class="err">✗ не то</span>`;
+        result.innerHTML = "";
+      }
+    };
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") check();
+    });
+    input.addEventListener("blur", check);
+
+    input.addEventListener("input", () => {
+      if (state.solved[idx]) return;
+      msg.textContent = "";
+    });
+
+    row.appendChild(q);
+    row.appendChild(inputWrap);
+    row.appendChild(result);
+
+    return { row };
+  }
+
+  function render() {
+    listEl.innerHTML = "";
+    TASKS.forEach((t, i) => {
+      const { row } = makeRow(t, i);
+      listEl.appendChild(row);
+    });
+    updateKeywordUI();
+  }
+
+  resetBtn.addEventListener("click", () => {
+    state.solved.fill(false);
+    state.keyLetters.fill(null);
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
